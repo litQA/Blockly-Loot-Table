@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0.1-beta
+## 1.3.0.160-beta
 
 ### New Content
 
