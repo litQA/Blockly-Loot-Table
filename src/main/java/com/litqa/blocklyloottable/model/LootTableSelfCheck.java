@@ -554,7 +554,7 @@ public final class LootTableSelfCheck {
                 "nested loot table entry writes its conditions");
 
         VersionCompat.Features v1205 = new VersionCompat.Features(
-                true, true, true, true, true, true, true, true, false);
+                true, true, true, true, true, true, true, true, false, false);
         String legacyJson = LootTableJsonWriter.write(poolResult.model(), "test", "blocks/choice", false, v1205);
         check(legacyJson.contains("\"name\": \"minecraft:entities/zombie\"")
                         && !legacyJson.contains("\"value\": \"minecraft:entities/zombie\""),
@@ -1457,7 +1457,7 @@ public final class LootTableSelfCheck {
                 "enchant_with_levels writes its provider level");
 
         VersionCompat.Features v1205 = new VersionCompat.Features(
-                true, true, true, true, true, true, true, true, false);
+                true, true, true, true, true, true, true, true, false, false);
         String legacyRandom = writeItemEntry(random, v1205);
         check(legacyRandom.contains("\"enchantments\": [")
                         && !legacyRandom.contains("\"options\": ["),
@@ -1539,7 +1539,7 @@ public final class LootTableSelfCheck {
                         && json.contains("\"limit\": 5"),
                 "limit count function writes its limit");
         VersionCompat.Features v1205 = new VersionCompat.Features(
-                true, true, true, true, true, true, true, true, false);
+                true, true, true, true, true, true, true, true, false, false);
         String legacyJson = LootTableJsonWriter.write(result.model(), "test",
                 "blocks/diamond_ore", false, v1205);
         check(legacyJson.contains("\"function\": \"minecraft:looting_enchant\"")
@@ -1639,8 +1639,16 @@ public final class LootTableSelfCheck {
                 "potion item name is a JSON string");
         check(!potionJson.contains("\"potion\": \""), "potion has no base template");
         check(!potionJson.contains("\"Potion:\""), "potion has no legacy base template");
-        check(!resourceExists("/fabric-1.21.11/blockly_loot_table.definition.yaml"),
-                "Fabric 1.21.11 definitions are not bundled");
+        check(resourceExists("/fabric-1.21.11/blockly_loot_table.definition.yaml"),
+                "Fabric 1.21.11 definitions are bundled");
+        check(resourceExists("/fabric-26.1.2/blockly_loot_table.definition.yaml"),
+                "Fabric 26.1.2 definitions are bundled");
+        check(resourceExists("/fabric-26.3/blockly_loot_table.definition.yaml"),
+                "Fabric 26.3 definitions are bundled");
+        check(resourceExists("/neoforge-26.2/blockly_loot_table.definition.yaml"),
+                "NeoForge 26.2 definitions are bundled");
+        check(resourceExists("/forge-26.3/blockly_loot_table.definition.yaml"),
+                "Forge 26.3 definitions are bundled");
     }
 
     private static void datapackGenerators() {
@@ -1648,7 +1656,8 @@ public final class LootTableSelfCheck {
                 "datapack-1.16.x", "datapack-1.17.x", "datapack-1.18.x",
                 "datapack-1.19.2", "datapack-1.19.4", "datapack-1.20.1",
                 "datapack-1.20.4", "datapack-1.20.6", "datapack-1.21.1",
-                "datapack-1.21.4", "datapack-1.21.8"
+                "datapack-1.21.4", "datapack-1.21.8", "datapack-1.21.10",
+                "datapack-26.2.x", "datapack-26.3.x"
         };
         for (String generator : generators) {
             String definition = "/" + generator + "/blockly_loot_table.definition.yaml";
@@ -1703,7 +1712,7 @@ public final class LootTableSelfCheck {
         BlocklyXmlParser.ParseResult enchantedResult = BlocklyXmlParser.parse(blockTableXml(
                 entryWithItem(enchanted, count, 1), ""), LootTableType.BLOCK, value -> value);
         VersionCompat.Features v116 = new VersionCompat.Features(
-                false, false, false, false, false, false, false, false, false);
+                false, false, false, false, false, false, false, false, false, false);
         String v116Enchanted = LootTableJsonWriter.write(enchantedResult.model(),
                 "test", "blocks/sword", false, v116);
         check(v116Enchanted.contains("\"function\": \"minecraft:set_nbt\"")
@@ -1711,7 +1720,7 @@ public final class LootTableSelfCheck {
                         && v116Enchanted.contains("lvl:2"),
                 "1.16 enchantments use the legacy Enchantments NBT tag");
         VersionCompat.Features v117 = new VersionCompat.Features(
-                false, false, true, true, false, false, false, false, false);
+                false, false, true, true, false, false, false, false, false, false);
         check(LootTableJsonWriter.write(enchantedResult.model(), "test", "blocks/sword", false, v117)
                         .contains("\"function\": \"minecraft:set_enchantments\""),
                 "1.17+ item enchantments use set_enchantments");
@@ -1747,7 +1756,7 @@ public final class LootTableSelfCheck {
         check(!v116Container.contains("\"function\": \"minecraft:set_contents\""),
                 "1.16-1.17 skip set_contents because the function did not exist");
         VersionCompat.Features v118 = new VersionCompat.Features(
-                false, false, true, true, true, false, false, false, false);
+                false, false, true, true, true, false, false, false, false, false);
         String v118Container = LootTableJsonWriter.write(containerResult.model(),
                 "test", "blocks/shulker", false, v118);
         check(v118Container.contains("\"type\": \"minecraft:container\""),
@@ -1772,12 +1781,12 @@ public final class LootTableSelfCheck {
                         "test", "blocks/stone", false, v118).contains("\"feature\": \"minecraft:village\""),
                 "pre-1.19 location predicates use feature");
         VersionCompat.Features v1192 = new VersionCompat.Features(
-                false, false, true, true, true, false, true, false, false);
+                false, false, true, true, true, false, true, false, false, false);
         check(LootTableJsonWriter.write(structureResult.model(),
                         "test", "blocks/stone", false, v1192).contains("\"structure\": \"minecraft:village\""),
                 "1.19-1.20.4 location predicates use singular structure");
         VersionCompat.Features v1205 = new VersionCompat.Features(
-                false, false, true, true, true, false, true, false, false);
+                false, false, true, true, true, false, true, false, false, false);
         check(LootTableJsonWriter.write(structureResult.model(),
                         "test", "blocks/stone", false, v1205).contains("\"structure\": \"minecraft:village\""),
                 "1.20-1.20.4 structure remains singular");
@@ -1785,6 +1794,77 @@ public final class LootTableSelfCheck {
         check(LootTableJsonWriter.write(structureResult.model(),
                         "test", "blocks/stone", false, modern).contains("\"structures\": \"minecraft:village\""),
                 "1.20.5+ location predicates use plural structures");
+
+        String stateCondition = condition("loottable_block_state_boolean",
+                "<value name=\"property\"><block type=\"loottable_empty_text\">"
+                        + "<field name=\"TEXT\">waterlogged</field></block></value>"
+                        + "<value name=\"block\"><block type=\"loottable_block_selector\">"
+                        + "<field name=\"block\">minecraft:oak_log</field></block></value>"
+                        + "<value name=\"value\"><block type=\"loottable_boolean\">"
+                        + "<field name=\"BOOL\">TRUE</field></block></value>");
+        BlocklyXmlParser.ParseResult stateResult = BlocklyXmlParser.parse(blockTableXml(
+                entry("Blocks.STONE", 1, 1), stateCondition), LootTableType.BLOCK, value -> value);
+        VersionCompat.Features v263 = VersionCompat.Features.modern26();
+        String modern263 = LootTableJsonWriter.write(stateResult.model(),
+                "test", "blocks/log", false, v263);
+        check(modern263.contains("\"condition\": {")
+                        && !modern263.contains("\"conditions\""),
+                "26.x writes a single condition instead of a conditions list");
+        check(modern263.contains("\"type\": \"minecraft:match_block\"")
+                        && !modern263.contains("minecraft:block_state_property"),
+                "26.x replaces block_state_property with match_block");
+        check(modern263.contains("\"blocks\": \"minecraft:oak_log\"")
+                        && !modern263.contains("\"block\": \"minecraft:oak_log\""),
+                "26.x match_block uses the blocks field");
+        check(modern263.contains("\"state\": {")
+                        && modern263.contains("\"waterlogged\": \"true\""),
+                "26.x match_block moves properties into state");
+        check(modern263.contains("\"modifier\": [")
+                        && !modern263.contains("\"functions\""),
+                "26.x renames functions to modifier");
+        check(modern263.contains("\"type\": \"minecraft:set_count\"")
+                        && !modern263.contains("\"function\": \"minecraft:set_count\""),
+                "26.x functions carry their type in the type field");
+
+        VersionCompat.Features modern121 = VersionCompat.Features.modern();
+        String legacy121 = LootTableJsonWriter.write(stateResult.model(),
+                "test", "blocks/log", false, modern121);
+        check(legacy121.contains("\"conditions\": [")
+                        && legacy121.contains("\"condition\": \"minecraft:block_state_property\"")
+                        && legacy121.contains("\"functions\": ["),
+                "1.21.5-1.21.10 keep the legacy condition and function schema");
+
+        String shears = condition("loottable_item_same",
+                value("item", "<block type=\"loottable_item_selector\">"
+                        + "<field name=\"item\">minecraft:shears</field></block>"));
+        BlocklyXmlParser.ParseResult shearsResult = BlocklyXmlParser.parse(blockTableXml(
+                entry("Blocks.STONE", 1, 1), shears), LootTableType.BLOCK, value -> value);
+        String shears263 = LootTableJsonWriter.write(shearsResult.model(),
+                "test", "blocks/stone", false, v263);
+        check(shears263.contains("\"condition\": \"minecraft:tool/can_shear\""),
+                "26.x maps the shears predicate to the built in tool condition");
+
+        String silkTouch = condition("loottable_item_has_enchantment_min",
+                "<field name=\"enhancement\">minecraft:silk_touch</field>"
+                        + "<value name=\"min\"><block type=\"loottable_integer\">"
+                        + "<field name=\"value\">1</field></block></value>");
+        BlocklyXmlParser.ParseResult silkResult = BlocklyXmlParser.parse(blockTableXml(
+                entry("Blocks.STONE", 1, 1), silkTouch), LootTableType.BLOCK, value -> value);
+        String silk263 = LootTableJsonWriter.write(silkResult.model(),
+                "test", "blocks/stone", false, v263);
+        check(silk263.contains("\"condition\": \"minecraft:tool/can_silk_touch\""),
+                "26.x maps the silk touch predicate to the built in tool condition");
+
+        check(VersionCompat.usesModernLootTableSchema("26.2"),
+                "26.2 uses the modern loot table schema");
+        check(VersionCompat.usesModernLootTableSchema("26.3"),
+                "26.3 uses the modern loot table schema");
+        check(VersionCompat.usesModernLootTableSchema("26.3.x"),
+                "the data pack 26.3.x generator name uses the modern loot table schema");
+        check(!VersionCompat.usesModernLootTableSchema("26.1.2"),
+                "26.1.2 keeps the legacy loot table schema");
+        check(!VersionCompat.usesModernLootTableSchema("1.21.11"),
+                "1.21.11 keeps the legacy loot table schema");
     }
 
     private static int countOccurrences(String text, String needle) {
@@ -2022,4 +2102,5 @@ public final class LootTableSelfCheck {
         }
     }
 }
+
 

@@ -84,7 +84,7 @@ public final class LootTableJsonWriter {
     public static String write(LootTableModel model, String namespace, String path, boolean includeRandomSequence,
             boolean itemComponents, boolean namespacedPotionNbt) {
         return write(model, namespace, path, includeRandomSequence, new VersionCompat.Features(
-                itemComponents, namespacedPotionNbt, true, true, true, true, true, itemComponents, true));
+                itemComponents, namespacedPotionNbt, true, true, true, true, true, itemComponents, true, false));
     }
 
     /**
@@ -112,6 +112,12 @@ public final class LootTableJsonWriter {
             if (includeRandomSequence) {
                 String randomSequence = (namespace == null ? "" : namespace) + ":" + (path == null ? "" : path);
                 root.put("random_sequence", randomSequence);
+            }
+            if (features.modern26Schema()) {
+                Object converted = toModernSchema(root);
+                if (converted instanceof Map<?, ?> map) {
+                    root = castRoot(map);
+                }
             }
             return JsonText.write(root);
         } finally {
@@ -1101,6 +1107,125 @@ public final class LootTableJsonWriter {
     private static String tagged(String tag) {
         String value = tag == null ? "" : tag.trim();
         return value.startsWith("#") ? value : "#" + value;
+    }
+
+    /**
+     * Minecraft 26.x replaced the array based {@code conditions} and
+     * {@code functions} keys with the singular {@code condition} and
+     * {@code modifier} keys, moved the type marker to {@code type} and renamed
+     * the block state condition to {@code match_block}. The whole document is
+     * converted in one pass so that nested conditions, modifiers and number
+     * providers follow the same rules at every level.
+     */
+    private static Object toModernSchema(Object node) {
+        if (node instanceof List<?> list) {
+            List<Object> converted = new ArrayList<>(list.size());
+            for (Object element : list) {
+                converted.add(toModernSchema(element));
+            }
+            return converted;
+        }
+        if (!(node instanceof Map<?, ?> input)) {
+            return node;
+        }
+        Map<String, Object> output = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> entry : input.entrySet()) {
+            String key = String.valueOf(entry.getKey());
+            Object value = toModernSchema(entry.getValue());
+            if ("functions".equals(key) && value instanceof List<?> list) {
+                output.put("modifier", list);
+            } else if ("function".equals(key) && value instanceof String type) {
+                output.put("type", type);
+            } else if ("conditions".equals(key) && value instanceof List<?> list) {
+                Object single = singleCondition(list);
+                if (single != null) {
+                    output.put("condition", single);
+                }
+            } else if ("condition".equals(key) && value instanceof String type) {
+                output.put("type", type);
+            } else {
+                output.put(key, value);
+            }
+        }
+        if ("minecraft:block_state_property".equals(output.get("type"))) {
+            output.put("type", "minecraft:match_block");
+            if (output.containsKey("block")) {
+                output.put("blocks", output.remove("block"));
+            }
+            if (output.get("properties") instanceof Map<?, ?> properties) {
+                output.remove("properties");
+                if (!properties.isEmpty()) {
+                    output.put("state", properties);
+                }
+            }
+        }
+        if ("minecraft:match_tool".equals(output.get("type"))) {
+            String builtin = builtinToolCondition(output.get("predicate"));
+            if (builtin != null) {
+                return builtin;
+            }
+        }
+        return output;
+    }
+
+    /**
+     * 26.x ships named tool predicates for the two cases the official generators
+     * spell out by hand. Only an exact single purpose predicate is rewritten, so
+     * any other tool condition keeps its general match_tool form.
+     */
+    private static String builtinToolCondition(Object predicate) {
+        if (!(predicate instanceof Map<?, ?> map)) {
+            return null;
+        }
+        if (map.size() == 1 && isSingleValue(map.get("items"), "minecraft:shears")) {
+            return "minecraft:tool/can_shear";
+        }
+        if (!(map.get("predicates") instanceof Map<?, ?> predicates) || predicates.size() != 1) {
+            return null;
+        }
+        if (!(predicates.get("minecraft:enchantments") instanceof List<?> entries) || entries.size() != 1) {
+            return null;
+        }
+        if (!(entries.get(0) instanceof Map<?, ?> entry)) {
+            return null;
+        }
+        if (!isSingleValue(entry.get("enchantments"), "minecraft:silk_touch")) {
+            return null;
+        }
+        return "minecraft:tool/can_silk_touch";
+    }
+
+    /** Item predicates accept a single id or a one element list of ids. */
+    private static boolean isSingleValue(Object value, String expected) {
+        if (value instanceof String text) {
+            return expected.equals(text);
+        }
+        if (value instanceof List<?> list) {
+            return list.size() == 1 && expected.equals(list.get(0));
+        }
+        return false;
+    }
+
+    /**
+     * Collapses a condition list into the single condition value used by the
+     * 26.x loot table format, wrapping several conditions in {@code any_of}.
+     */
+    private static Object singleCondition(List<?> conditions) {
+        if (conditions.isEmpty()) {
+            return null;
+        }
+        if (conditions.size() == 1) {
+            return conditions.get(0);
+        }
+        Map<String, Object> anyOf = new LinkedHashMap<>();
+        anyOf.put("type", "minecraft:any_of");
+        anyOf.put("terms", new ArrayList<>(conditions));
+        return anyOf;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castRoot(Map<?, ?> map) {
+        return (Map<String, Object>) map;
     }
 
     private static List<Object> conditionsToJson(List<LootTableModel.Condition> input, boolean itemComponents) {

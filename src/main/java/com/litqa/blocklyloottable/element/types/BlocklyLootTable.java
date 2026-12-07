@@ -39,7 +39,7 @@ public class BlocklyLootTable extends GeneratableElement {
     /** Namespaced loot table path, for example {@code mymod:blocks/diamond_ore}. */
     public String path = "";
     /** Serialized Blockly workspace. */
-    @BlocklyXML("loottable")
+    @BlocklyXML(name = "loottable", defaultXML = XML_BASE)
     public String blocklyXml = XML_BASE;
 
     public BlocklyLootTable(ModElement element) {

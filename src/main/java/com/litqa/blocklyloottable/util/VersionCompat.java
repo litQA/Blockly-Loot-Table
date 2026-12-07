@@ -14,10 +14,16 @@ public final class VersionCompat {
     public record Features(boolean itemComponents, boolean namespacedPotionNbt,
             boolean setEnchantments, boolean scoreProvider, boolean containerType,
             boolean damageTags, boolean structureField, boolean pluralLocationFields,
-            boolean modern121Format) {
+            boolean modern121Format, boolean modern26Schema) {
 
+        /** Switches of Minecraft 1.21.5 to 1.21.x, the previous schema generation. */
         public static Features modern() {
-            return new Features(true, true, true, true, true, true, true, true, true);
+            return new Features(true, true, true, true, true, true, true, true, true, false);
+        }
+
+        /** Switches of the Minecraft 26.x loot table schema. */
+        public static Features modern26() {
+            return new Features(true, true, true, true, true, true, true, true, true, true);
         }
     }
 
@@ -35,7 +41,29 @@ public final class VersionCompat {
                 compareVersion(version, 1, 19, 4) >= 0,
                 compareVersion(version, 1, 19, 0) >= 0,
                 compareVersion(version, 1, 20, 5) >= 0,
-                compareVersion(version, 1, 21, 0) >= 0);
+                compareVersion(version, 1, 21, 0) >= 0,
+                usesModernLootTableSchema(workspace));
+    }
+
+    /**
+     * Minecraft 26.2 replaced the list based loot table keys with the singular
+     * {@code condition} and {@code modifier} fields and renamed the block state
+     * condition to {@code match_block}. 26.1.2 and 1.21.11 still use the older
+     * schema.
+     *
+     * @param workspace current workspace
+     * @return {@code true} for Minecraft 26.2 and newer
+     */
+    public static boolean usesModernLootTableSchema(Workspace workspace) {
+        return usesModernLootTableSchema(minecraftVersion(workspace));
+    }
+
+    /**
+     * @param version generator Minecraft version such as {@code 26.3}
+     * @return {@code true} for Minecraft 26.2 and newer
+     */
+    public static boolean usesModernLootTableSchema(String version) {
+        return compareVersion(version, 26, 2, 0) >= 0;
     }
 
     /**
@@ -87,19 +115,31 @@ public final class VersionCompat {
             return -1;
         }
         String[] parts = version.split("\\.");
+        int major = versionPart(parts, 0);
+        int minor = versionPart(parts, 1);
+        int patch = versionPart(parts, 2);
+        if (major != majorTarget) {
+            return Integer.compare(major, majorTarget);
+        }
+        if (minor != minorTarget) {
+            return Integer.compare(minor, minorTarget);
+        }
+        return Integer.compare(patch, patchTarget);
+    }
+
+    /** Version parts may carry a suffix such as {@code 26.3.x}; unparsable parts count as 0. */
+    private static int versionPart(String[] parts, int index) {
+        if (index >= parts.length) {
+            return 0;
+        }
+        String digits = parts[index].replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            return 0;
+        }
         try {
-            int major = Integer.parseInt(parts[0].replaceAll("[^0-9]", ""));
-            int minor = parts.length > 1 ? Integer.parseInt(parts[1].replaceAll("[^0-9]", "")) : 0;
-            int patch = parts.length > 2 ? Integer.parseInt(parts[2].replaceAll("[^0-9]", "")) : 0;
-            if (major != majorTarget) {
-                return Integer.compare(major, majorTarget);
-            }
-            if (minor != minorTarget) {
-                return Integer.compare(minor, minorTarget);
-            }
-            return Integer.compare(patch, patchTarget);
+            return Integer.parseInt(digits);
         } catch (NumberFormatException exception) {
-            return -1;
+            return 0;
         }
     }
 

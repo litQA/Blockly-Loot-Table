@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.3.0.1-beta
+
+### New Content
+
+- Support for the Minecraft 26.2 and newer loot table schema. On such a
+  generator the element writes pool and entry conditions as a single `condition`
+  object, uses `type` for condition and function types, and uses `modifier` for
+  entry functions.
+- Block-state conditions are written as `minecraft:match_block` with `blocks`
+  and `state`, and a main-hand shears or Silk Touch check becomes the built-in
+  `minecraft:tool/can_shear` or `minecraft:tool/can_silk_touch` condition.
+- Definitions for Forge 1.12.2, 1.20.4, 1.20.6, 1.21.1, 1.21.8 and 26.3,
+  NeoForge 1.21.10, 1.21.11, 26.2 and 26.3, Fabric 1.20.4, 1.21.11, 26.1.2,
+  26.2 and 26.3, and Data Pack 1.21.10, 26.2.x and 26.3.x.
+
+### Changes
+
+- The plugin targets MCreator 2026.3, requires Java 25 and declares the 2026.3
+  generator versions.
+- Tables built for a 1.21.5 to 1.21.11 or 26.1.x generator keep the earlier
+  condition and function schema, so the existing generator range is unchanged.
+- Several conditions on the same pool or entry combine into one
+  `minecraft:any_of` term list on 26.2 and newer, matching the single condition
+  slot of the new schema.
+- The bundled compile-only MCreator API and Gson jars are updated for 2026.3,
+  and the build uses the same Gradle version as the MCreator plugin workspace.
+
 ## 1.2.0.111-beta
 
 ### Changes

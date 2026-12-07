@@ -11,7 +11,7 @@ version = pluginVersion
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -20,15 +20,15 @@ repositories {
 }
 
 dependencies {
-    compileOnly files('libs/mcreator-api-2026.1.jar')
+    compileOnly files('libs/mcreator-api-2026.3.jar')
     // MCreator ships Gson at runtime; this is only needed to validate the
     // advanced set_name JSON field at compile time.
-    compileOnly files('libs/gson-2.13.2.jar')
+    compileOnly files('libs/gson-2.15.0.jar')
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 21
+    options.release = 25
 }
 
 def buildVersionFile = layout.buildDirectory.file('blockly_loot_table/version.txt')
@@ -68,7 +68,7 @@ processResources {
 tasks.named('jar') {
     dependsOn bumpBuildNumber
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    archiveFileName = 'blockly_loot_table-2026.1.zip'
+    archiveFileName = 'blockly_loot_table-2026.3.zip'
     exclude 'com/litqa/blocklyloottable/model/LootTableSelfCheck*.class'
 }
 
@@ -76,6 +76,8 @@ tasks.named('jar') {
 // require MCreator to be running and is not part of the plugin archive.
 tasks.register('selfCheck', JavaExec) {
     dependsOn tasks.named('classes')
-    classpath = sourceSets.main.runtimeClasspath + files('libs/gson-2.13.2.jar')
+    classpath = sourceSets.main.runtimeClasspath + files('libs/gson-2.15.0.jar')
     mainClass = 'com.litqa.blocklyloottable.model.LootTableSelfCheck'
 }
+
+

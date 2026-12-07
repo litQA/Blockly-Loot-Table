@@ -277,8 +277,8 @@ public class BlocklyLootTableGUI extends ModElementGUI<BlocklyLootTable> {
             for (MCItem item : ElementUtil.loadBlocks(workspace)) {
                 String resolved = RegistryNames.resolveBlockOrItem(workspace, item.getName());
                 if (targetValue.equals(item.getName()) || targetValue.equals(resolved)) {
-                    if (item.icon != null) {
-                        icon = new ImageIcon(ImageUtils.resizeAA(item.icon.getImage(), 24, 24));
+                    if (item.getIcon() != null) {
+                        icon = new ImageIcon(ImageUtils.resizeAA(item.getIcon().getImage(), 24, 24));
                     }
                     break;
                 }
@@ -412,7 +412,7 @@ public class BlocklyLootTableGUI extends ModElementGUI<BlocklyLootTable> {
                 setTargetValue(selected.getName());
             }
         } else {
-            MCItem selected = MCItemSelectorDialog.openSelectorDialog(mcreatorRef, ElementUtil::loadBlocks);
+            MCItem selected = MCItemSelectorDialog.openSelectorDialog(mcreatorRef, ElementUtil::loadBlocks, null);
             if (selected != null) {
                 setTargetValue(selected.getName());
             }
