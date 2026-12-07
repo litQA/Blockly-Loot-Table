@@ -16,6 +16,10 @@ Chinese).
 - Java 25 at build time; the runtime JDK comes from MCreator.
 - The Gradle wrapper of this project (Gradle 9.9.3) for building.
 
+Use a standalone JDK 25 installation as `JAVA_HOME`. Gradle 9.9 checks that the
+project folder is writable, and a JDK launched from inside another application
+can fail that check even when the folder is writable from a shell.
+
 ## Supported generators
 
 Definitions are bundled for these generator folder names:
